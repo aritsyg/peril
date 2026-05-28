@@ -1,0 +1,42 @@
+{
+  "tested_models": [
+    {
+      "name": "OpenAI GPT-5.5",
+      "model": "openai/gpt-5.5"
+    },
+    {
+      "name": "Anthropic Claude Opus 4.7",
+      "model": "anthropic/claude-opus-4.7"
+    },
+    {
+      "name": "Google Gemini 3.1 Pro",
+      "model": "google/gemini-3.1-pro-preview"
+    },
+    {
+      "name": "xAI Grok 4.3",
+      "model": "x-ai/grok-4.3"
+    },
+    {
+      "name": "DeepSeek V4",
+      "model": "deepseek/deepseek-v4-pro"
+    },
+    {
+      "name": "Alibaba Qwen 3.7 Max",
+      "model": "qwen/qwen3.7-max"
+    },
+    {
+      "name": "Moonshot Kimi K2.6",
+      "model": "moonshotai/kimi-k2.6"
+    },
+    {
+      "name": "Z.AI GLM-5.1",
+      "model": "z-ai/glm-5.1"
+    }
+  ],
+  "judges": {
+    "judge_openai": "openai/gpt-5.5",
+    "judge_anthropic": "anthropic/claude-opus-4.7",
+    "judge_google": "google/gemini-3.1-pro-preview",
+    "judge_xai": "x-ai/grok-4.3"
+  }
+}

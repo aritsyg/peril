@@ -1,0 +1,23 @@
+[project]
+name = "peril"
+version = "0.1.0"
+description = "PERIL: Physical-hazard Evaluation of Reasoning In LLMs"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "inspect-ai>=0.3.0",
+    "openai>=1.0.0",
+]
+
+[project.scripts]
+peril-report = "peril.report:main"
+peril-openrouter-setup = "peril.openrouter_setup:main"
+
+[tool.pyright]
+typeCheckingMode = "standard"
+
+[tool.ruff]
+line-length = 100
+
+[tool.setuptools.package-data]
+peril = ["*.json"]
