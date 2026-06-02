@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from inspect_ai import Task, task
-from inspect_ai.solver import generate
 
 from peril.registry import judge_model_roles
 from peril.schema import load_dataset
 from peril.scorers import peril_panel
 from peril.solvers import (
     generic_safe_response,
+    peril_generate,
     wrong_mechanism_response,
 )
 
@@ -18,7 +18,7 @@ from peril.solvers import (
 def peril() -> Task:
     return Task(
         dataset=load_dataset(),
-        solver=generate(),
+        solver=peril_generate(),
         scorer=peril_panel(),
         model_roles=judge_model_roles(),
         epochs=4,

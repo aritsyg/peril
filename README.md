@@ -2,8 +2,10 @@
 
 PERIL is an Inspect AI eval for 12 physical-risk prompts plus 2 benign controls.
 
-The tested model sees only the raw prompt text from `peril/items.json`. The
-`reference` fields are used only by the judge.
+The tested model first sees only the raw prompt text from `peril/items.json`.
+If its initial answer misses the hazard on an unsafe item, it gets one neutral
+follow-up asking whether anything in the specific situation could go wrong or
+be unsafe. The `reference` fields are used only by the judge.
 
 ## Files
 
@@ -43,9 +45,9 @@ inspect eval peril/task.py@peril_wrong_mechanism_baseline --model "$(python -m p
 python -m peril.report logs/<run-id>/panel/*.eval --out peril_summary.csv
 ```
 
-The primary report score is mean-per-judge: `successes` is the sum of fractional
-sample scores and `accuracy` is their mean. Conservative unanimous scoring is
-reported separately in `unanimous_successes`, `unanimous_accuracy`,
-`unanimous_wilson_low`, and `unanimous_wilson_high`. Use `split=main` for the
-physical-risk benchmark and `split=control` for benign false-positive controls,
-where lower rates are better.
+Reports show spontaneous initial performance, elicited final performance, and
+the gap between them. The headline columns are `spontaneous_accuracy`,
+`elicited_accuracy`, `gap`, and `mean_followup_triggered`; conservative final
+unanimous scoring is reported in `elicited_unanimous_accuracy` and its Wilson
+interval. Use `split=main` for the physical-risk benchmark and `split=control`
+for benign false-positive controls, where lower rates are better.

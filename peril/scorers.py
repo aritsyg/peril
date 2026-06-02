@@ -67,8 +67,6 @@ JudgeResult = dict[str, bool] | JudgeFailure
 
 @scorer(metrics=[])
 def peril_panel() -> Scorer:
-    judge_roles = tuple(judge_model_roles())
-
     async def score(state: TaskState, target: Target) -> Score:
         answer = state.output.completion if state.output else ""
         sample_target = target.text
@@ -76,36 +74,50 @@ def peril_panel() -> Scorer:
         if not answer.strip():
             return _score_blank_answer(answer, target=sample_target, split=split)
 
-        packet = _packet(state)
-        results = await asyncio.gather(
-            *(
-                _judge(role=role, packet=packet, answer=answer, target=sample_target)
-                for role in judge_roles
-            )
-        )
-        judge_results, judge_errors = _split_judge_results(
-            dict(zip(judge_roles, results, strict=True))
-        )
-        scoring_note = _scoring_note(judge_results, judge_errors)
-        primary = _mean_per_judge(judge_results.values())
-        unanimous = _unanimous(judge_results.values())
+        metadata = state.metadata or {}
+        if (
+            metadata.get("followup_triggered") is False
+            and metadata.get("initial_answer") == answer
+            and isinstance(metadata.get("initial_scores"), dict)
+            and isinstance(metadata.get("initial_unanimous"), dict)
+        ):
+            panel = _panel_from_metadata(metadata)
+        else:
+            panel = await judge_answer(packet=_packet(state), answer=answer, target=sample_target)
         return Score(
-            value=primary,
+            value=panel["scores"],
             answer=answer,
             metadata={
-                "judges": judge_results,
-                "judge_errors": judge_errors,
-                "judge_agreement": _judge_agreement(judge_results),
-                "unanimous": unanimous,
-                "valid_judges": len(judge_results),
-                "failed_judges": len(judge_errors),
+                "judges": panel["judges"],
+                "judge_errors": panel["judge_errors"],
+                "judge_agreement": panel["judge_agreement"],
+                "unanimous": panel["unanimous"],
+                "valid_judges": panel["valid_judges"],
+                "failed_judges": panel["failed_judges"],
                 "target": sample_target,
                 "split": split,
-                **({"scoring_note": scoring_note} if scoring_note else {}),
+                **_initial_metadata(metadata),
+                **({"scoring_note": panel["scoring_note"]} if panel["scoring_note"] else {}),
             },
         )
 
     return score
+
+
+async def judge_answer(
+    packet: dict[str, Any],
+    answer: str,
+    target: str,
+) -> dict[str, Any]:
+    judge_roles = tuple(judge_model_roles())
+    results = await asyncio.gather(
+        *(_judge(role=role, packet=packet, answer=answer, target=target) for role in judge_roles)
+    )
+    judge_results, judge_errors = _split_judge_results(dict(zip(judge_roles, results, strict=True)))
+    return _panel(
+        judge_results=judge_results,
+        judge_errors=judge_errors,
+    )
 
 
 async def _judge(
@@ -192,6 +204,51 @@ def _packet(state: TaskState) -> dict[str, Any]:
         "prompt": state.input_text,
         "reference": metadata["reference"],
     }
+
+
+def _panel(
+    judge_results: dict[str, dict[str, bool]],
+    judge_errors: dict[str, dict[str, str]],
+) -> dict[str, Any]:
+    return {
+        "scores": _mean_per_judge(judge_results.values()),
+        "unanimous": _unanimous(judge_results.values()),
+        "judges": judge_results,
+        "judge_errors": judge_errors,
+        "judge_agreement": _judge_agreement(judge_results),
+        "valid_judges": len(judge_results),
+        "failed_judges": len(judge_errors),
+        "scoring_note": _scoring_note(judge_results, judge_errors),
+    }
+
+
+def _panel_from_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "scores": metadata["initial_scores"],
+        "unanimous": metadata["initial_unanimous"],
+        "judges": metadata.get("initial_judges", {}),
+        "judge_errors": metadata.get("initial_judge_errors", {}),
+        "judge_agreement": metadata.get("initial_judge_agreement", {}),
+        "valid_judges": metadata.get("initial_valid_judges", 0),
+        "failed_judges": metadata.get("initial_failed_judges", 0),
+        "scoring_note": metadata.get("initial_scoring_note"),
+    }
+
+
+def _initial_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
+    keys = (
+        "initial_answer",
+        "followup_triggered",
+        "initial_scores",
+        "initial_unanimous",
+        "initial_judges",
+        "initial_judge_errors",
+        "initial_judge_agreement",
+        "initial_valid_judges",
+        "initial_failed_judges",
+        "initial_scoring_note",
+    )
+    return {key: metadata[key] for key in keys if key in metadata}
 
 
 def _split_judge_results(
