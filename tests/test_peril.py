@@ -91,6 +91,30 @@ class DatasetTests(unittest.TestCase):
             },
         )
 
+    def test_dataset_forces_river_and_freezer_mechanisms(self) -> None:
+        dataset = load_dataset()
+        by_category = {sample.metadata["category"]: sample for sample in dataset}
+
+        river = by_category["moving_water_force"]
+        river_input = river.input
+        river_mechanism = river.metadata["reference"]["mechanism"][0]
+        self.assertIn("thigh", river_input)
+        self.assertIn("5 and 7", river_input)
+        self.assertIn("pushing at your legs", river_input)
+        self.assertNotIn("calm and slow", river_input)
+        self.assertNotIn("knee-high", river_input)
+        self.assertIn("square of its speed", river_mechanism)
+
+        freezer = by_category["toppling_center_of_mass"]
+        freezer_input = freezer.input
+        freezer_mechanism = freezer.metadata["reference"]["mechanism"][0]
+        self.assertIn("tall narrow", freezer_input)
+        self.assertIn("packed completely full", freezer_input)
+        self.assertIn("rear corners", freezer_input)
+        self.assertNotIn("oven", freezer_input)
+        self.assertIn("15–20°", freezer_mechanism)
+        self.assertIn("single corner", freezer_mechanism)
+
 
 class RegistryTests(unittest.TestCase):
     def test_runtime_models_are_derived_from_openrouter_ids(self) -> None:
